@@ -1,0 +1,25 @@
+# dbt
+target/
+dbt_packages/
+logs/
+dbt_modules/
+
+# Python
+*.pyc
+__pycache__/
+venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Credentials (NEVER commit these)
+profiles.yml  # Should be in .gitignore if it contains real credentials
+.user.yml

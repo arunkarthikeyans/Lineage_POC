@@ -1,0 +1,9 @@
+# Python dependencies for dbt Snowflake Lineage POC Project
+# Install with: pip install -r requirements.txt
+
+# Core dbt packages
+dbt-core>=1.5.0
+dbt-snowflake>=1.5.0
+
+# Optional but recommended
+python-dotenv>=1.0.0  # For managing environment variables

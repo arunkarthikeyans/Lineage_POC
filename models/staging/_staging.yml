@@ -1,0 +1,180 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: |
+      Staging model for customers with basic transformations:
+      - Standardize name casing (UPPER)
+      - Standardize email format (lowercase)
+      - Add data quality flags
+      - Add surrogate keys
+    
+    meta:
+      owner: "Data Engineering Team"
+      layer: "staging"
+    
+    columns:
+      - name: customer_key
+        description: dbt-generated surrogate key
+        tests:
+          - unique
+          - not_null
+      
+      - name: customer_id
+        description: Business key from source system
+        tests:
+          - unique
+          - not_null
+      
+      - name: first_name
+        description: Standardized first name (uppercase)
+      
+      - name: last_name
+        description: Standardized last name (uppercase)
+      
+      - name: email
+        description: Standardized email (lowercase)
+        tests:
+          - unique
+          - not_null
+      
+      - name: phone
+        description: Customer phone number
+      
+      - name: full_name
+        description: Concatenated first and last name
+      
+      - name: created_date
+        description: Original creation timestamp
+      
+      - name: updated_date
+        description: Original update timestamp
+      
+      - name: stg_loaded_date
+        description: When this record was loaded into staging
+  
+  - name: stg_orders
+    description: |
+      Staging model for orders with transformations:
+      - Standardize status values
+      - Add date dimensions
+      - Calculate order metrics
+    
+    meta:
+      owner: "Data Engineering Team"
+      layer: "staging"
+    
+    columns:
+      - name: order_key
+        description: dbt-generated surrogate key
+        tests:
+          - unique
+          - not_null
+      
+      - name: order_id
+        description: Business key from source system
+        tests:
+          - unique
+          - not_null
+      
+      - name: customer_id
+        description: Foreign key to customers
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      
+      - name: order_date
+        description: Date order was placed
+      
+      - name: order_status
+        description: Standardized order status
+        tests:
+          - accepted_values:
+              values: ['PENDING', 'COMPLETED', 'CANCELLED', 'REFUNDED']
+      
+      - name: order_amount
+        description: Total order amount
+        tests:
+          - not_null
+      
+      - name: is_completed
+        description: Boolean flag for completed orders
+      
+      - name: created_date
+        description: Original creation timestamp
+      
+      - name: stg_loaded_date
+        description: When this record was loaded into staging
+  
+  - name: stg_products
+    description: Staging model for product catalog
+    
+    meta:
+      owner: "Data Engineering Team"
+      layer: "staging"
+    
+    columns:
+      - name: product_key
+        description: dbt-generated surrogate key
+        tests:
+          - unique
+          - not_null
+      
+      - name: product_id
+        description: Business key from source system
+        tests:
+          - unique
+          - not_null
+      
+      - name: product_name
+        description: Standardized product name
+      
+      - name: category
+        description: Standardized product category
+      
+      - name: price
+        description: Current product price
+  
+  - name: stg_order_items
+    description: Staging model for order line items
+    
+    meta:
+      owner: "Data Engineering Team"
+      layer: "staging"
+    
+    columns:
+      - name: order_item_key
+        description: dbt-generated surrogate key
+        tests:
+          - unique
+          - not_null
+      
+      - name: order_item_id
+        description: Business key from source system
+      
+      - name: order_id
+        description: Foreign key to orders
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      
+      - name: product_id
+        description: Foreign key to products
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      
+      - name: quantity
+        description: Quantity ordered
+      
+      - name: unit_price
+        description: Price per unit
+      
+      - name: line_total
+        description: Calculated line total (quantity * unit_price)

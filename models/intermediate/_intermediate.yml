@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: int_customer_orders
+    description: |
+      Intermediate model joining customers with their orders.
+      This model serves as a reusable building block for analytics models.
+    
+    meta:
+      owner: "Analytics Engineering Team"
+      layer: "intermediate"
+    
+    columns:
+      - name: customer_id
+        description: Customer identifier
+      
+      - name: customer_name
+        description: Full customer name
+      
+      - name: email
+        description: Customer email
+      
+      - name: order_id
+        description: Order identifier
+      
+      - name: order_date
+        description: Date order was placed
+      
+      - name: order_status
+        description: Order status
+      
+      - name: order_amount
+        description: Order total amount
+      
+      - name: is_completed
+        description: Whether order is completed

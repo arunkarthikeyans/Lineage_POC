@@ -1,0 +1,168 @@
+version: 2
+
+sources:
+  - name: source_layer
+    description: |
+      Raw operational data from various source systems.
+      This is the bronze layer in our medallion architecture.
+    database: LINEAGE_POC_DB
+    schema: SOURCE_LAYER
+    
+    tables:
+      - name: customers_raw
+        description: Raw customer master data from CRM system
+        identifier: CUSTOMERS_RAW
+        
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+        
+        loaded_at_field: created_date
+        
+        columns:
+          - name: customer_id
+            description: Unique identifier for customer (Primary Key)
+            tests:
+              - unique
+              - not_null
+          
+          - name: first_name
+            description: Customer's first name
+            tests:
+              - not_null
+          
+          - name: last_name
+            description: Customer's last name
+            tests:
+              - not_null
+          
+          - name: email
+            description: Customer's email address
+            tests:
+              - not_null
+              - unique
+          
+          - name: phone
+            description: Customer's phone number
+          
+          - name: created_date
+            description: Record creation timestamp
+            tests:
+              - not_null
+          
+          - name: updated_date
+            description: Record last update timestamp
+      
+      - name: orders_raw
+        description: Raw order transaction data from order management system
+        identifier: ORDERS_RAW
+        
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 24, period: hour}
+        
+        loaded_at_field: created_date
+        
+        columns:
+          - name: order_id
+            description: Unique identifier for order (Primary Key)
+            tests:
+              - unique
+              - not_null
+          
+          - name: customer_id
+            description: Foreign key to customers_raw
+            tests:
+              - not_null
+              - relationships:
+                  to: source('source_layer', 'customers_raw')
+                  field: customer_id
+          
+          - name: order_date
+            description: Date when order was placed
+            tests:
+              - not_null
+          
+          - name: order_status
+            description: Current status of the order
+            tests:
+              - not_null
+              - accepted_values:
+                  values: ['PENDING', 'COMPLETED', 'CANCELLED', 'REFUNDED']
+          
+          - name: order_amount
+            description: Total order amount in USD
+            tests:
+              - not_null
+          
+          - name: created_date
+            description: Record creation timestamp
+      
+      - name: products_raw
+        description: Product catalog data from inventory system
+        identifier: PRODUCTS_RAW
+        
+        columns:
+          - name: product_id
+            description: Unique identifier for product (Primary Key)
+            tests:
+              - unique
+              - not_null
+          
+          - name: product_name
+            description: Name of the product
+            tests:
+              - not_null
+          
+          - name: category
+            description: Product category
+            tests:
+              - not_null
+          
+          - name: price
+            description: Current product price in USD
+            tests:
+              - not_null
+          
+          - name: created_date
+            description: Record creation timestamp
+      
+      - name: order_items_raw
+        description: Order line item details from order management system
+        identifier: ORDER_ITEMS_RAW
+        
+        columns:
+          - name: order_item_id
+            description: Unique identifier for order item (Primary Key)
+            tests:
+              - unique
+              - not_null
+          
+          - name: order_id
+            description: Foreign key to orders_raw
+            tests:
+              - not_null
+              - relationships:
+                  to: source('source_layer', 'orders_raw')
+                  field: order_id
+          
+          - name: product_id
+            description: Foreign key to products_raw
+            tests:
+              - not_null
+              - relationships:
+                  to: source('source_layer', 'products_raw')
+                  field: product_id
+          
+          - name: quantity
+            description: Quantity of product ordered
+            tests:
+              - not_null
+          
+          - name: unit_price
+            description: Price per unit at time of order
+            tests:
+              - not_null
+          
+          - name: created_date
+            description: Record creation timestamp

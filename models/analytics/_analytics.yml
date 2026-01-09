@@ -1,0 +1,143 @@
+version: 2
+
+models:
+  - name: customer_order_summary
+    description: |
+      Customer-level aggregation showing order history and metrics.
+      Used for customer segmentation and lifetime value analysis.
+      
+      **Lineage**: 
+      - Source: customers_raw, orders_raw
+      - Staging: stg_customers, stg_orders
+      - Intermediate: int_customer_orders
+      - Analytics: This model (customer_order_summary)
+    
+    meta:
+      owner: "Analytics Team"
+      layer: "analytics"
+      business_unit: "Customer Success"
+    
+    columns:
+      - name: customer_id
+        description: Unique customer identifier
+        tests:
+          - unique
+          - not_null
+      
+      - name: customer_name
+        description: Full name of customer
+      
+      - name: email
+        description: Customer email address
+      
+      - name: total_orders
+        description: Total number of orders placed
+        tests:
+          - not_null
+      
+      - name: total_spent
+        description: Lifetime value - total amount spent
+      
+      - name: avg_order_value
+        description: Average order amount
+      
+      - name: first_order_date
+        description: Date of first order
+      
+      - name: last_order_date
+        description: Date of most recent order
+      
+      - name: days_since_last_order
+        description: Days since last order
+      
+      - name: customer_segment
+        description: Customer segment based on spend
+  
+  - name: product_sales_analysis
+    description: |
+      Product-level sales performance metrics.
+      Used for inventory management and product strategy.
+    
+    meta:
+      owner: "Analytics Team"
+      layer: "analytics"
+      business_unit: "Product Management"
+    
+    columns:
+      - name: product_id
+        description: Unique product identifier
+        tests:
+          - unique
+          - not_null
+      
+      - name: product_name
+        description: Product name
+      
+      - name: category
+        description: Product category
+      
+      - name: current_price
+        description: Current listed price
+      
+      - name: times_ordered
+        description: Number of distinct orders containing this product
+      
+      - name: total_quantity_sold
+        description: Total units sold
+      
+      - name: total_revenue
+        description: Total revenue generated
+      
+      - name: avg_quantity_per_order
+        description: Average quantity per order
+  
+  - name: customer_revenue_fact
+    description: |
+      Grain: One row per order line item
+      Fact table for detailed revenue analysis.
+      Supports drill-down from customer to product level.
+    
+    meta:
+      owner: "Analytics Team"
+      layer: "analytics"
+      business_unit: "Finance"
+      grain: "order_item"
+    
+    columns:
+      - name: customer_revenue_key
+        description: Surrogate key for fact table
+        tests:
+          - unique
+          - not_null
+      
+      - name: customer_id
+        description: Customer dimension key
+      
+      - name: order_id
+        description: Order dimension key
+      
+      - name: product_id
+        description: Product dimension key
+      
+      - name: order_date
+        description: Date dimension
+      
+      - name: customer_name
+        description: Customer name (denormalized)
+      
+      - name: product_name
+        description: Product name (denormalized)
+      
+      - name: category
+        description: Product category
+      
+      - name: quantity
+        description: Quantity sold
+      
+      - name: unit_price
+        description: Price per unit
+      
+      - name: line_total
+        description: Total for this line (quantity * unit_price)
+        tests:
+          - not_null
