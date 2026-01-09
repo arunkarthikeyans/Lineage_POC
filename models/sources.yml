@@ -5,6 +5,8 @@ sources:
     description: |
       Raw operational data from various source systems.
       This is the bronze layer in our medallion architecture.
+      Note: Database matches your Snowflake configuration (LINEAGE_POC_DB).
+      Update this if your source tables are in a different database.
     database: LINEAGE_POC_DB
     schema: SOURCE_LAYER
     

@@ -118,16 +118,29 @@ Business metrics and fact tables:
    ```bash
    pip install dbt-core dbt-snowflake
    ```
+   Or use the requirements file:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
 2. **Configure Snowflake connection:**
-   Set environment variables (see `docs/setup_instructions.md`):
+   The project supports multiple authentication methods. Set environment variables (see `docs/connection_setup.md` for detailed options):
+   
+   **Basic (Username/Password):**
    ```bash
    export SNOWFLAKE_ACCOUNT="your_account"
    export SNOWFLAKE_USER="your_username"
    export SNOWFLAKE_PASSWORD="your_password"
-   export SNOWFLAKE_ROLE="ACCOUNTADMIN"
-   export SNOWFLAKE_WAREHOUSE="COMPUTE_WH"
+   export SNOWFLAKE_ROLE="ACCOUNTADMIN"  # Optional
+   export SNOWFLAKE_WAREHOUSE="COMPUTE_WH"  # Optional
+   export SNOWFLAKE_DATABASE="LINEAGE_POC_DB"  # Optional
    ```
+   
+   See [Connection Setup Guide](docs/connection_setup.md) for:
+   - Key pair authentication
+   - SSO/External browser authentication
+   - Environment-specific configurations
+   - Advanced connection options
 
 3. **Install dbt packages:**
    ```bash
@@ -259,7 +272,44 @@ Comprehensive documentation is available in the `docs/` directory:
 
 - **[Overview](docs/overview.md)** - Project overview and architecture
 - **[Lineage Guide](docs/lineage_guide.md)** - Understanding and using data lineage
+- **[Column-Level Lineage](docs/COLUMN_LEVEL_LINEAGE.md)** - Answer column-level lineage questions
+- **[Column Lineage Examples](docs/COLUMN_LINEAGE_EXAMPLES.md)** - Practical examples and use cases
+- **[Interactive Query Tool](docs/INTERACTIVE_QUERY_TOOL.md)** - Web-based interface for querying lineage
 - **[Setup Instructions](docs/setup_instructions.md)** - Detailed setup guide
+
+## 🌐 Interactive Query Interface
+
+A web-based tool (built with **FastAPI**) for asking column-level lineage questions:
+
+### Quick Start:
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Generate dbt artifacts (if not already done)
+dbt docs generate
+
+# Start the web application
+python app.py
+# Or use the helper script:
+.\start_app.ps1
+```
+
+Then open your browser to: `http://localhost:8000`
+
+**✨ New:** Automatic API documentation at `http://localhost:8000/docs` (Swagger UI)
+
+### Features:
+- 💬 Natural language questions
+- 🔍 Column lineage tracing
+- 📊 Model and column browser
+- ⚡ Real-time answers from dbt catalog
+- 📚 **Automatic API documentation** (Swagger UI)
+- 🚀 **Async performance** with FastAPI
+- ✅ **Type validation** with Pydantic
+
+See [Interactive Query Tool Guide](docs/INTERACTIVE_QUERY_TOOL.md) for details.
 
 Additionally, model-specific documentation is available in YAML files and can be viewed using `dbt docs serve`.
 

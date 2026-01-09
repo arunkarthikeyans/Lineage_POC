@@ -10,6 +10,11 @@ __pycache__/
 venv/
 .env
 
+# Flask
+*.db
+instance/
+.webassets-cache
+
 # OS
 .DS_Store
 Thumbs.db
@@ -23,3 +28,12 @@ Thumbs.db
 # Credentials (NEVER commit these)
 profiles.yml  # Should be in .gitignore if it contains real credentials
 .user.yml
+
+# Private keys (NEVER commit these)
+key_gen/*.p8
+key_gen/*.pem
+key_gen/*.key
+key_gen/*_for_snowflake.sql
+*.p8
+*.pem
+*.key

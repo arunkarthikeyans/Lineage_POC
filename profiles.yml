@@ -3,26 +3,81 @@ snowflake_lineage_poc:
   outputs:
     dev:
       type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('SNOWFLAKE_USER') }}"
-      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      # Account identifier (AWS format)
+      account: "hewvszy-oh78904"
+      
+      # User credentials - Using Key Pair Authentication (recommended for security)
+      user: "sarunkarthik1001"
+      
+      # Key Pair Authentication (more secure than password)
+      # Private key path: Use absolute path or set SNOWFLAKE_PRIVATE_KEY_PATH env var
+      # Default uses relative path (assumes dbt runs from project root)
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', 'C:/AK-Learnings/Cursor_AI/Dbt_Lineage/key_gen/rsa_key.p8') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      
+      # Alternative: Option 1 - Password Authentication (uncomment if needed)
+      # password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      
+      # Alternative: Option 3 - Authenticator (SSO/External Browser)
+      # user: "sarunkarthik1001"
+      # authenticator: externalbrowser  # or sso
+      
+      # Role and warehouse configuration
       role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
-      database: LINEAGE_POC_DB
-      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
-      schema: dbt_dev
+      warehouse: "COMPUTE_WH"
+      
+      # Database and schema
+      database: "LINEAGE_POC_DB"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'dbt_dev') }}"
+      
+      # Connection settings
       threads: 4
       client_session_keep_alive: False
-      query_tag: dbt_lineage_poc
+      client_session_keep_alive_heartbeat_frequency: 3600
+      
+      # Query settings
+      query_tag: dbt_lineage_poc_dev
+      
+      # Optional: Connection retry settings
+      retry_on_database_errors: true
+      retry_all: false
+      
+      # Optional: Connection timeout (seconds)
+      connect_timeout: 10
+      
+      # Optional: Network settings
+      # proxy_host: "{{ env_var('SNOWFLAKE_PROXY_HOST', '') }}"
+      # proxy_port: "{{ env_var('SNOWFLAKE_PROXY_PORT', '') }}"
+      # proxy_user: "{{ env_var('SNOWFLAKE_PROXY_USER', '') }}"
+      # proxy_password: "{{ env_var('SNOWFLAKE_PROXY_PASSWORD', '') }}"
+    
+    staging:
+      type: snowflake
+      account: "hewvszy-oh78904"
+      user: "sarunkarthik1001"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', 'C:/AK-Learnings/Cursor_AI/Dbt_Lineage/key_gen/rsa_key.p8') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE_STAGING', env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN')) }}"
+      database: "LINEAGE_POC_DB"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE_STAGING', 'COMPUTE_WH') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA_STAGING', 'dbt_staging') }}"
+      threads: 4
+      client_session_keep_alive: False
+      query_tag: dbt_lineage_poc_staging
     
     prod:
       type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('SNOWFLAKE_USER') }}"
-      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
-      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
-      database: LINEAGE_POC_DB
-      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
-      schema: dbt_prod
+      account: "hewvszy-oh78904"
+      user: "sarunkarthik1001"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', 'C:/AK-Learnings/Cursor_AI/Dbt_Lineage/key_gen/rsa_key.p8') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE_PROD', env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN')) }}"
+      database: "LINEAGE_POC_DB"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE_PROD', 'COMPUTE_WH') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA_PROD', 'dbt_prod') }}"
       threads: 8
-      client_session_keep_alive: False
+      client_session_keep_alive: True
+      client_session_keep_alive_heartbeat_frequency: 3600
       query_tag: dbt_lineage_poc_prod
+      retry_on_database_errors: true
+      retry_all: false

@@ -24,7 +24,11 @@ pip install dbt-core dbt-snowflake
 
 ## Step 2: Configure Snowflake Connection
 
-### Option A: Environment Variables (Recommended)
+**📖 For detailed connection setup instructions, see [Connection Setup Guide](connection_setup.md)**
+
+The project supports multiple authentication methods and environment configurations. Quick setup:
+
+### Basic Setup (Username/Password)
 
 Set the following environment variables:
 
@@ -33,8 +37,9 @@ Set the following environment variables:
 $env:SNOWFLAKE_ACCOUNT = "your_account"
 $env:SNOWFLAKE_USER = "your_username"
 $env:SNOWFLAKE_PASSWORD = "your_password"
-$env:SNOWFLAKE_ROLE = "ACCOUNTADMIN"
-$env:SNOWFLAKE_WAREHOUSE = "COMPUTE_WH"
+$env:SNOWFLAKE_ROLE = "ACCOUNTADMIN"  # Optional
+$env:SNOWFLAKE_WAREHOUSE = "COMPUTE_WH"  # Optional
+$env:SNOWFLAKE_DATABASE = "LINEAGE_POC_DB"  # Optional
 
 # Linux/macOS
 export SNOWFLAKE_ACCOUNT="your_account"
@@ -42,11 +47,31 @@ export SNOWFLAKE_USER="your_username"
 export SNOWFLAKE_PASSWORD="your_password"
 export SNOWFLAKE_ROLE="ACCOUNTADMIN"
 export SNOWFLAKE_WAREHOUSE="COMPUTE_WH"
+export SNOWFLAKE_DATABASE="LINEAGE_POC_DB"
 ```
 
-### Option B: Edit profiles.yml
+**Account Identifier Format:**
+- **AWS**: `xy12345` (identifier only)
+- **Azure**: `xy12345.east-us-2.azure`
+- **GCP**: `xy12345.us-central1.gcp`
 
-Edit `profiles.yml` directly (not recommended for production) and replace placeholder values.
+### Available Environments
+
+The updated configuration includes three environments:
+- **dev** (default): Development environment
+- **staging**: Staging environment  
+- **prod**: Production environment
+
+Use with: `dbt run --target staging` or `dbt run --target prod`
+
+### Alternative Authentication Methods
+
+See [Connection Setup Guide](connection_setup.md) for:
+- Key Pair Authentication (more secure)
+- SSO/External Browser Authentication
+- Advanced configuration options
+- Proxy settings
+- Troubleshooting guide
 
 ## Step 3: Set Up Snowflake Database
 

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dbt Column-Level Lineage Query Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-ok { background: #28a745; }
+        .status-error { background: #dc3545; }
+
+        .query-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .result-section {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .lineage-path {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .lineage-step {
+            padding: 10px;
+            margin: 5px 0;
+            background: #e9ecef;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .lineage-step::before {
+            content: "→";
+            margin-right: 10px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .lineage-step:first-child::before {
+            content: "•";
+        }
+
+        .column-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .column-item {
+            background: white;
+            padding: 12px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+
+        .column-name {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .column-type {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .example-questions {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .example-questions h4 {
+            margin-bottom: 10px;
+            color: #0056b3;
+        }
+
+        .example-questions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .example-questions li {
+            padding: 5px 0;
+            cursor: pointer;
+            color: #0056b3;
+        }
+
+        .example-questions li:hover {
+            text-decoration: underline;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 dbt Column-Level Lineage Query Tool</h1>
+            <p>Ask questions about your data lineage and get instant answers</p>
+        </div>
+
+        <div class="content">
+            <div class="status-bar" id="statusBar">
+                <div>
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    <span id="statusText">Checking system status...</span>
+                </div>
+            </div>
+
+            <div class="query-section">
+                <div class="two-column">
+                    <div>
+                        <div class="input-group">
+                            <label for="questionInput">Ask a Question (Natural Language)</label>
+                            <textarea id="questionInput" placeholder="e.g., Where does customer_name in customer_order_summary come from?"></textarea>
+                        </div>
+                        <div class="button-group">
+                            <button onclick="askQuestion()">Ask Question</button>
+                            <button onclick="clearResults()" style="background: #6c757d;">Clear</button>
+                        </div>
+
+                        <div class="example-questions">
+                            <h4>Example Questions:</h4>
+                            <ul>
+                                <li onclick="setQuestion('Where does customer_name in customer_order_summary come from?')">
+                                    Where does customer_name in customer_order_summary come from?
+                                </li>
+                                <li onclick="setQuestion('What columns are in stg_customers?')">
+                                    What columns are in stg_customers?
+                                </li>
+                                <li onclick="setQuestion('How is total_spent calculated?')">
+                                    How is total_spent calculated?
+                                </li>
+                                <li onclick="setQuestion('List all models')">
+                                    List all models
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="input-group">
+                            <label for="modelSelect">Or Select Model & Column</label>
+                            <select id="modelSelect" onchange="loadModelColumns()">
+                                <option value="">-- Select Model --</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="columnSelect">Column</label>
+                            <select id="columnSelect">
+                                <option value="">-- Select Column --</option>
+                            </select>
+                        </div>
+                        <div class="button-group">
+                            <button onclick="traceColumnLineage()">Trace Lineage</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-section" id="resultSection"></div>
+        </div>
+    </div>
+
+    <script>
+        // Check status on load
+        window.onload = function() {
+            checkStatus();
+            loadModels();
+        };
+
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                const indicator = document.getElementById('statusIndicator');
+                const statusText = document.getElementById('statusText');
+                
+                if (data.ready) {
+                    indicator.className = 'status-indicator status-ok';
+                    statusText.textContent = 'System Ready - Manifest loaded';
+                } else {
+                    indicator.className = 'status-indicator status-error';
+                    statusText.textContent = 'Manifest not found - Run "dbt docs generate" first';
+                }
+            } catch (error) {
+                document.getElementById('statusIndicator').className = 'status-indicator status-error';
+                document.getElementById('statusText').textContent = 'Error connecting to server';
+            }
+        }
+
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                const select = document.getElementById('modelSelect');
+                
+                select.innerHTML = '<option value="">-- Select Model --</option>';
+                data.models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.name;
+                    option.textContent = model.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading models:', error);
+            }
+        }
+
+        async function loadModelColumns() {
+            const modelName = document.getElementById('modelSelect').value;
+            if (!modelName) return;
+
+            try {
+                const response = await fetch(`/api/model/${modelName}/columns`);
+                const data = await response.json();
+                const select = document.getElementById('columnSelect');
+                
+                select.innerHTML = '<option value="">-- Select Column --</option>';
+                data.columns.forEach(col => {
+                    const option = document.createElement('option');
+                    option.value = col.name;
+                    option.textContent = `${col.name} (${col.data_type || 'unknown'})`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading columns:', error);
+            }
+        }
+
+        async function askQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            if (!question) {
+                alert('Please enter a question');
+                return;
+            }
+
+            const resultSection = document.getElementById('resultSection');
+            resultSection.innerHTML = '<div class="loading">🔍 Searching for answer...</div>';
+
+            try {
+                const response = await fetch('/api/question', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+
+                const data = await response.json();
+                displayAnswers(data.answers, question);
+            } catch (error) {
+                resultSection.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function traceColumnLineage() {
+            const modelName = document.getElementById('modelSelect').value;
+            const columnName = document.getElementById('columnSelect').value;
+
+            if (!modelName || !columnName) {
+                alert('Please select both model and column');
+                return;
+            }
+
+            const resultSection = document.getElementById('resultSection');
+            resultSection.innerHTML = '<div class="loading">🔍 Tracing column lineage...</div>';
+
+            try {
+                const response = await fetch('/api/lineage', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ model: modelName, column: columnName })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayLineage(data.lineage, modelName, columnName);
+                } else {
+                    resultSection.innerHTML = `<div class="error">${data.message}</div>`;
+                }
+            } catch (error) {
+                resultSection.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function displayAnswers(answers, question) {
+            const resultSection = document.getElementById('resultSection');
+            let html = `<div class="result-card"><h3>Question: "${question}"</h3>`;
+
+            answers.forEach(answer => {
+                if (answer.type === 'column_lineage') {
+                    html += displayLineage(answer.answer, answer.answer.model, answer.answer.column);
+                } else if (answer.type === 'column_list') {
+                    html += `<div><h4>Columns in ${answer.answer.model}:</h4>`;
+                    html += '<div class="column-list">';
+                    answer.answer.columns.forEach(col => {
+                        html += `<div class="column-item">
+                            <div class="column-name">${col.name}</div>
+                            <div class="column-type">${col.data_type || 'Unknown type'}</div>
+                            ${col.description ? `<div style="margin-top: 5px; font-size: 0.9em; color: #6c757d;">${col.description}</div>` : ''}
+                        </div>`;
+                    });
+                    html += '</div></div>';
+                } else if (answer.type === 'model_list') {
+                    html += '<div><h4>Available Models:</h4><div class="column-list">';
+                    answer.answer.models.forEach(model => {
+                        html += `<div class="column-item">
+                            <div class="column-name">${model.name}</div>
+                            ${model.description ? `<div style="margin-top: 5px; font-size: 0.9em; color: #6c757d;">${model.description}</div>` : ''}
+                        </div>`;
+                    });
+                    html += '</div></div>';
+                } else {
+                    html += `<div>${answer.answer.message || JSON.stringify(answer.answer)}</div>`;
+                }
+            });
+
+            html += '</div>';
+            resultSection.innerHTML = html;
+        }
+
+        function displayLineage(lineage, modelName, columnName) {
+            let html = `<div class="result-card">
+                <h3>Column Lineage: ${modelName}.${columnName}</h3>
+                <div><strong>Description:</strong> ${lineage.description || 'No description'}</div>
+                <div style="margin-top: 10px;"><strong>Data Type:</strong> ${lineage.data_type || 'Unknown'}</div>`;
+
+            if (lineage.transformations && lineage.transformations.length > 0) {
+                html += '<div style="margin-top: 15px;"><strong>Transformations:</strong><div class="lineage-path">';
+                lineage.transformations.forEach(trans => {
+                    html += `<div class="lineage-step">${trans}</div>`;
+                });
+                html += '</div></div>';
+            }
+
+            if (lineage.source_path && lineage.source_path.length > 0) {
+                html += '<div style="margin-top: 15px;"><strong>Source Path:</strong><div class="lineage-path">';
+                lineage.source_path.forEach((step, index) => {
+                    html += `<div class="lineage-step">${step}</div>`;
+                });
+                html += '</div></div>';
+            }
+
+            if (lineage.upstream_models && lineage.upstream_models.length > 0) {
+                html += '<div style="margin-top: 15px;"><strong>Upstream Models:</strong> ';
+                html += lineage.upstream_models.join(', ');
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        function setQuestion(question) {
+            document.getElementById('questionInput').value = question;
+        }
+
+        function clearResults() {
+            document.getElementById('resultSection').innerHTML = '';
+            document.getElementById('questionInput').value = '';
+        }
+    </script>
+</body>
+</html>
